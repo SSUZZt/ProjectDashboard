@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Project Delivery Dashboard</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body { background: #f6f7fb; }
+    .card { border: 0; border-radius: 14px; }
+    .shadow-soft { box-shadow: 0 8px 24px rgba(20, 20, 43, 0.06); }
+    .kpi-label { color: #6c757d; font-size: .9rem; }
+    .kpi-value { font-size: 1.8rem; font-weight: 700; }
+    .table thead th { color:#6c757d; font-weight:600; }
+  </style>
+</head>
+
+<body>
+  <nav class="navbar navbar-expand-lg bg-white border-bottom">
+    <div class="container py-2">
+      <span class="navbar-brand fw-bold">Project Delivery Dashboard</span>
+      <div class="ms-auto d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-sm" href="/projects/">Projects</a>
+        <a class="btn btn-outline-secondary btn-sm" href="/tasks/">Tasks</a>
+        <a class="btn btn-outline-secondary btn-sm" href="/risks/">Risks</a>
+        <a class="btn btn-outline-secondary btn-sm" href="/admin/">Admin</a>
+        <a class="btn btn-outline-secondary btn-sm" href="/logout/">Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container my-4">
+    <div class="d-flex flex-wrap align-items-end justify-content-between mb-3">
+      <div>
+        <h2 class="mb-1">Overview</h2>
+        <div class="text-muted">Use filters to analyze KPI and chart changes.</div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card shadow-soft mb-3">
+      <div class="card-body">
+        <form class="row g-2" method="get">
+          <div class="col-12 col-md-4">
+            <label class="form-label mb-1">Project Status</label>
+            <select class="form-select" name="status">
+              <option value="">All</option>
+              {% for s in status_options %}
+                <option value="{{ s }}" {% if s == selected_status %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-12 col-md-4">
+            <label class="form-label mb-1">Priority</label>
+            <select class="form-select" name="priority">
+              <option value="">All</option>
+              {% for p in priority_options %}
+                <option value="{{ p }}" {% if p == selected_priority %}selected{% endif %}>{{ p }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-12 col-md-4">
+            <label class="form-label mb-1">Location</label>
+            <select class="form-select" name="location">
+              <option value="">All</option>
+              {% for l in location_options %}
+                <option value="{{ l }}" {% if l == selected_location %}selected{% endif %}>{{ l }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="col-12 d-flex gap-2 mt-2">
+            <button class="btn btn-primary" type="submit">Apply Filters</button>
+            <a class="btn btn-outline-secondary" href="/">Reset</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="row g-3">
+      <div class="col-12 col-md-4 col-lg-3">
+        <div class="card shadow-soft"><div class="card-body">
+          <div class="kpi-label">Total Projects</div><div class="kpi-value">{{ total_projects }}</div>
+        </div></div>
+      </div>
+      <div class="col-12 col-md-4 col-lg-3">
+        <div class="card shadow-soft"><div class="card-body">
+          <div class="kpi-label">Total Tasks</div><div class="kpi-value">{{ total_tasks }}</div>
+        </div></div>
+      </div>
+      <div class="col-12 col-md-4 col-lg-3">
+        <div class="card shadow-soft"><div class="card-body">
+          <div class="kpi-label">Total Risks</div><div class="kpi-value">{{ total_risks }}</div>
+        </div></div>
+      </div>
+      <div class="col-12 col-md-4 col-lg-3">
+        <div class="card shadow-soft"><div class="card-body">
+          <div class="kpi-label">Average Progress</div><div class="kpi-value">{{ avg_progress }}%</div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+      <div class="col-12 col-md-4">
+        <div class="card shadow-soft"><div class="card-body">
+          <div class="kpi-label">Completed Tasks</div><div class="kpi-value">{{ completed_tasks }}</div>
+        </div></div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card shadow-soft"><div class="card-body">
+          <div class="kpi-label">In Progress Tasks</div><div class="kpi-value">{{ in_progress_tasks }}</div>
+        </div></div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card shadow-soft"><div class="card-body">
+          <div class="kpi-label">Over Budget Projects</div><div class="kpi-value">{{ over_budget }}</div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-3 mt-1">
+      <div class="col-12 col-lg-6">
+        <div class="card shadow-soft"><div class="card-body">
+          <h5 class="mb-3">Projects by Status</h5>
+          <canvas id="projectsStatusChart" height="140"></canvas>
+        </div></div>
+      </div>
+
+      <div class="col-12 col-lg-3">
+        <div class="card shadow-soft"><div class="card-body">
+          <h5 class="mb-3">Tasks by Status</h5>
+          <canvas id="tasksStatusChart" height="180"></canvas>
+        </div></div>
+      </div>
+
+      <div class="col-12 col-lg-3">
+        <div class="card shadow-soft"><div class="card-body">
+          <h5 class="mb-3">Risks by Severity</h5>
+          <canvas id="riskSeverityChart" height="180"></canvas>
+          <div class="text-muted small mt-2">Add risks in Admin to populate this chart.</div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- Top 10 Table -->
+    <div class="row g-3 mt-1">
+      <div class="col-12">
+        <div class="card shadow-soft">
+          <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+              <h5 class="mb-0">Top 10 Over-Budget Projects</h5>
+              <div class="text-muted small">Sorted by (Actual Cost − Budget)</div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Project</th>
+                    <th>Status</th>
+                    <th class="text-end">Budget</th>
+                    <th class="text-end">Actual</th>
+                    <th class="text-end">Overrun</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% if top_over_budget %}
+                    {% for p in top_over_budget %}
+                    <tr>
+                      <td class="fw-semibold">{{ p.project_id }} — {{ p.project_name }}</td>
+                      <td>{{ p.project_status }}</td>
+                      <td class="text-end">{{ p.budget }}</td>
+                      <td class="text-end">{{ p.actual_cost }}</td>
+                      <td class="text-end fw-bold">{{ p.overrun }}</td>
+                    </tr>
+                    {% endfor %}
+                  {% else %}
+                    <tr><td colspan="5" class="text-muted">No over-budget projects for current filters.</td></tr>
+                  {% endif %}
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center text-muted small my-4">
+      Built with Django + Bootstrap + Chart.js
+    </div>
+  </div>
+
+  <script>
+    // JSON strings from views.py
+    const projectStatusLabels = JSON.parse('{{ project_status_labels|escapejs }}');
+    const projectStatusCounts = JSON.parse('{{ project_status_counts|escapejs }}');
+    const taskStatusLabels = JSON.parse('{{ task_status_labels|escapejs }}');
+    const taskStatusCounts = JSON.parse('{{ task_status_counts|escapejs }}');
+    const riskSeverityLabels = JSON.parse('{{ risk_severity_labels|escapejs }}');
+    const riskSeverityCounts = JSON.parse('{{ risk_severity_counts|escapejs }}');
+
+    new Chart(document.getElementById('projectsStatusChart'), {
+      type: 'bar',
+      data: { labels: projectStatusLabels, datasets: [{ label: 'Projects', data: projectStatusCounts }] },
+      options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    new Chart(document.getElementById('tasksStatusChart'), {
+      type: 'doughnut',
+      data: { labels: taskStatusLabels, datasets: [{ label: 'Tasks', data: taskStatusCounts }] },
+      options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    new Chart(document.getElementById('riskSeverityChart'), {
+      type: 'doughnut',
+      data: { labels: riskSeverityLabels, datasets: [{ label: 'Risks', data: riskSeverityCounts }] },
+      options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+    });
+  </script>
+</body>
+</html>
